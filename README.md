@@ -1,37 +1,67 @@
 # MediSlot
 
-The assignment is organized by task: [Task 1](./task1), [Task 2](./task2),
-[Task 3](./task3), [Task 4](./task4), and [Task 5](./task5).
+MediSlot is a React appointment-booking frontend backed by an Express REST API
+and MongoDB.
 
-## Run the Task 2 frontend with the Task 5 API
+## Project structure
 
-Start MongoDB, then run the backend in one terminal:
+```text
+frontend/    React + Vite application
+backend/     Express API, Mongoose models, middleware, and tests
+.env.example Example backend and frontend environment values
+```
+
+## Run locally
+
+Requirements: Node.js, npm, and MongoDB.
+
+Configure the backend and install its dependencies:
 
 ```sh
-cd task5/backend
-cp -n .env.example .env
-# Set a private JWT_SECRET in .env
+cp .env.example backend/.env
+cd backend
 npm install
 npm run migrate:task4:appointments
 npm run seed:doctors
 npm run dev
 ```
 
-In another terminal:
+In another terminal, configure and start the frontend:
 
 ```sh
-cd task2/frontend
-cp -n .env.example .env
+cd frontend
+cp .env.example .env
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. The API listens on port 5050 by default.
+Open `http://localhost:5173`. The API listens on port `5050` by default.
+Replace the example `JWT_SECRET` with a private, long random value. To verify
+the app, run `npm test` in `backend` and `npm run build` in `frontend`.
 
-## Task 5 response-time evidence
+## API maturity
 
-The following local sample times are in milliseconds, measured by the API request
-logger. Replace them with your Postman readings if they differ.
+Richardson Maturity Model: **Level 2** — resources use URI paths, HTTP methods,
+and meaningful status codes.
+Level 3 is not reached because responses do not provide hypermedia links or
+actions (HATEOAS).
+
+## Lazy-loading performance
+
+Production build sizes are emitted minified JavaScript assets:
+
+| Build | Main JS bundle | DoctorPanel JS chunk |
+|---|---:|---:|
+| Before lazy loading | 278.53 kB (87.53 kB gzip) | Included in main bundle |
+| After lazy loading | 279.73 kB (88.11 kB gzip) | 0.78 kB (0.40 kB gzip) |
+
+The main entry grows slightly because of the lazy-loader runtime. `DoctorPanel`
+is a separate chunk and is requested when the `/doctor` route is opened.
+
+## Cache response-time evidence
+
+These are local request-logger samples in milliseconds, not Postman readings.
+Replace them with the three MISS and three HIT timings measured in Postman.
 
 | Cache status | Sample 1 | Sample 2 | Sample 3 | Average |
 |---|---:|---:|---:|---:|
@@ -39,9 +69,13 @@ logger. Replace them with your Postman readings if they differ.
 | HIT | 0.73 | 0.34 | 0.64 | 0.57 |
 
 Cached responses averaged faster in this local sample; actual timings vary with
-machine load and network conditions.
+machine load and network conditions. `GET /api/v1/doctors` uses a 60-second
+in-memory cache and returns `X-Cache: MISS` or `X-Cache: HIT`. Updating a
+doctor's availability invalidates the cached list.
 
-The appointment request returned before the simulated reminder completed:
+## Asynchronous reminder evidence
+
+The appointment response was logged before the simulated reminder finished:
 
 ```text
 [REMINDER] start 2026-12-08T09:53:59.706Z appointmentNo=MS1796723639699886497 doctor=Dr. Avery Demo date=2026-12-10 timeSlot=09:00
