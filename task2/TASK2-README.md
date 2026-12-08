@@ -39,7 +39,7 @@ Measured with Vite 8.4.1 using the same current app source. The baseline statica
 
 | Build | Main JS bundle | DoctorPanel JS chunk |
 |---|---:|---:|
-| Before lazy loading | 278.49 kB (87.50 kB gzip) | Included in main bundle |
-| After lazy loading | 279.71 kB (88.10 kB gzip) | 0.78 kB (0.40 kB gzip) |
+| Before lazy loading | 278.53 kB (87.53 kB gzip) | Included in main bundle |
+| After lazy loading | 279.75 kB (88.13 kB gzip) | 0.78 kB (0.40 kB gzip) |
 
 Build with `npm run build` from `task2/frontend`; Vite reports the separate `DoctorPanel` chunk.

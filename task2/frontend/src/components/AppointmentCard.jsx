@@ -13,6 +13,7 @@ export default function AppointmentCard({
   id,
   appointmentNo,
   doctorName,
+  doctorId,
   doctor,
   date,
   timeSlot,
@@ -22,7 +23,7 @@ export default function AppointmentCard({
   onCancel,
   cancelling = false,
 }) {
-  const doctorLabel = doctorName ?? doctor?.name ?? 'Your doctor';
+  const doctorLabel = doctorName ?? doctorId?.name ?? doctor?.name ?? 'Your doctor';
   const appointmentId = _id ?? id ?? appointmentNo;
 
   return (
