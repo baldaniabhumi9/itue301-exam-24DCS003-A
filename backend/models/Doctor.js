@@ -9,7 +9,7 @@ const doctorSchema = new mongoose.Schema(
     isAvailable: { type: Boolean, default: true },
     isDemo: { type: Boolean, default: false },
   },
-  { timestamps: true },
+  { timestamps: true, collection: 'Doctor' },
 );
 
 export default mongoose.model('Doctor', doctorSchema);

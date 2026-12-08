@@ -16,10 +16,19 @@ const appointmentSchema = new mongoose.Schema(
     status: { type: String, enum: APPOINTMENT_STATUSES, default: 'booked', required: true },
     fee: { type: Number, required: true, min: 0 },
   },
-  { timestamps: true },
+  { timestamps: true, collection: 'Appointment' },
 );
 
-appointmentSchema.index({ doctorId: 1, date: 1, timeSlot: 1 });
+appointmentSchema.index(
+  { doctorId: 1, date: 1, timeSlot: 1 },
+  {
+    name: 'active_doctor_slot_unique',
+    unique: true,
+    partialFilterExpression: {
+      status: { $in: ['booked', 'checked-in', 'in-consultation', 'completed'] },
+    },
+  },
+);
 appointmentSchema.index({ patientId: 1, date: -1 });
 
 export default mongoose.model('Appointment', appointmentSchema);

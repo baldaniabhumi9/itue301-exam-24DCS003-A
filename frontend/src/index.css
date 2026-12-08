@@ -319,6 +319,18 @@ h1 {
 .placeholder-mark { width: 52px; height: 52px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: #e6f0e9; color: var(--teal); font-size: 1.35rem; }
 .doctor-placeholder h2 { margin: 0 0 7px; }
 .doctor-placeholder p { max-width: 500px; margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.6; }
+.doctor-appointment-grid { margin-top: 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+.doctor-appointment-card { padding: 23px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.84); }
+.doctor-appointment-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.doctor-appointment-heading .eyebrow { margin-bottom: 7px; font-size: .58rem; }
+.doctor-appointment-heading h2 { margin: 0; font-family: var(--serif); font-size: 1.55rem; font-weight: 400; }
+.doctor-status { padding: 5px 9px; border-radius: 20px; background: var(--mint); color: var(--teal-dark); font-size: .7rem; font-weight: 700; text-transform: capitalize; white-space: nowrap; }
+.doctor-appointment-reference { margin: 8px 0 16px; color: var(--muted); font-size: .76rem; }
+.doctor-appointment-card dl { margin: 0 0 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.doctor-appointment-card dl div { display: grid; gap: 4px; }
+.doctor-appointment-card dt { color: var(--muted); font-size: .67rem; text-transform: uppercase; letter-spacing: .06em; }
+.doctor-appointment-card dd { margin: 0; color: var(--ink); font-size: .87rem; font-weight: 600; }
+.doctor-appointment-card .button { width: 100%; }
 
 @media (max-width: 800px) {
   .navbar, .container { width: min(100% - 40px, 680px); }

@@ -3,6 +3,9 @@
 MediSlot is a React appointment-booking frontend backed by an Express REST API
 and MongoDB.
 
+The Mongoose models use the exact collection names `User`, `Doctor`, and
+`Appointment`.
+
 ## Project structure
 
 ```text
@@ -21,7 +24,7 @@ Configure the backend and install its dependencies:
 cp .env.example backend/.env
 cd backend
 npm install
-npm run migrate:task4:appointments
+npm run migrate:appointments
 npm run seed:doctors
 npm run dev
 ```
@@ -38,6 +41,8 @@ npm run dev
 Open `http://localhost:5173`. The API listens on port `5050` by default.
 Replace the example `JWT_SECRET` with a private, long random value. To verify
 the app, run `npm test` in `backend` and `npm run build` in `frontend`.
+To create a doctor login, set the `DOCTOR_*` values in `backend/.env`, then run
+`npm run provision:doctor` from `backend`.
 
 ## API maturity
 
@@ -52,11 +57,19 @@ Production build sizes are emitted minified JavaScript assets:
 
 | Build | Main JS bundle | DoctorPanel JS chunk |
 |---|---:|---:|
-| Before lazy loading | 278.53 kB (87.53 kB gzip) | Included in main bundle |
-| After lazy loading | 279.73 kB (88.11 kB gzip) | 0.78 kB (0.40 kB gzip) |
+| Before lazy loading | 281.17 kB (87.86 kB gzip) | Included in main bundle |
+| After lazy loading | 280.16 kB (88.20 kB gzip) | 3.12 kB (1.22 kB gzip) |
 
-The main entry grows slightly because of the lazy-loader runtime. `DoctorPanel`
-is a separate chunk and is requested when the `/doctor` route is opened.
+The main entry is 1.01 kB smaller after lazy loading. `DoctorPanel` is a separate
+chunk and is requested when the `/doctor` route is opened. Doctors can review
+their own booked visits and advance each appointment through check-in,
+consultation, and completion.
+
+Bookings calculate the visit fee from the doctor's consultation fee: in-person
+visits use the full fee and video visits use 80%, rounded to the nearest rupee.
+The eight allowed appointment slots are `09:00` through `12:30` in 30-minute
+increments. A unique partial MongoDB index prevents two active appointments
+from occupying the same doctor, date, and time, including concurrent requests.
 
 ## Cache response-time evidence
 
@@ -87,5 +100,5 @@ The appointment response was logged before the simulated reminder finished:
 
 With three instances, each `node-cache` is separate, so invalidating one does not clear the others; use shared Redis with coordinated invalidation.
 An in-process EventEmitter reaches only its own instance and loses work on restart; use a durable message broker and retryable workers.
-Two instances can both pass the slot-clash read before either writes; add a unique partial slot index or atomic reservation/transaction.
+Two instances can both pass the slot-clash read before either writes; the shared MongoDB unique partial slot index rejects the losing insert with 409.
 Keep API instances stateless by sharing cache, queue, and booking state through Redis, a durable broker, and MongoDB so any instance can handle each request.

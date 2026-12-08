@@ -8,7 +8,7 @@
     "dev": "node --watch server.js",
     "seed:doctors": "node scripts/seedDemoDoctors.js",
     "provision:doctor": "node scripts/provisionDoctor.js",
-    "migrate:task4:appointments": "node scripts/migrateTask4Appointments.js",
+    "migrate:appointments": "node scripts/migrateAppointments.js",
     "test": "node --test"
   },
   "dependencies": {

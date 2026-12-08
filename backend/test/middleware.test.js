@@ -11,9 +11,14 @@ import mongoose from 'mongoose';
 import Appointment from '../models/Appointment.js';
 import Doctor from '../models/Doctor.js';
 import User from '../models/User.js';
+import {
+  advanceAppointmentStatus,
+  createAppointment,
+} from '../controllers/appointmentController.js';
 import { listDoctors, updateAvailability } from '../controllers/doctorController.js';
 import { DOCTORS_CACHE_KEY, doctorCache } from '../utils/doctorCache.js';
 import { appointmentEvents } from '../events/appointmentEvents.js';
+import { calculateFee } from '../utils/fee.js';
 import '../listeners/reminderListener.js';
 
 function responseDouble() {
@@ -196,6 +201,9 @@ test('Task 4 models declare timestamps, constrained fields, defaults, and appoin
     assert.equal(model.schema.options.timestamps, true);
   }
 
+  assert.equal(User.collection.name, 'User');
+  assert.equal(Doctor.collection.name, 'Doctor');
+  assert.equal(Appointment.collection.name, 'Appointment');
   assert.equal(User.schema.path('password').options.select, false);
   assert.deepEqual(User.schema.path('role').enumValues, ['patient', 'doctor', 'admin']);
   assert.equal(User.schema.path('email').options.lowercase, true);
@@ -230,6 +238,87 @@ test('Task 4 model validation rejects an invalid phone and an out-of-range docto
     doctor.validate(),
     (error) => error.name === 'ValidationError' && Boolean(error.errors.consultationFee),
   );
+});
+
+test('appointment fee is full price in person and rounded to 80 percent for video', () => {
+  assert.equal(calculateFee(500, 'in-person'), 500);
+  assert.equal(calculateFee(500, 'video'), 400);
+  assert.equal(calculateFee(101, 'video'), 81);
+});
+
+test('active doctor slots have a unique index while cancelled slots are excluded', () => {
+  const slotIndex = Appointment.schema.indexes().find(([, options]) =>
+    options.name === 'active_doctor_slot_unique');
+  assert.ok(slotIndex);
+  assert.equal(slotIndex[1].unique, true);
+  assert.deepEqual(slotIndex[1].partialFilterExpression.status.$in, [
+    'booked',
+    'checked-in',
+    'in-consultation',
+    'completed',
+  ]);
+});
+
+test('a concurrent duplicate slot insert returns a slot conflict', async () => {
+  const originalFindById = Doctor.findById;
+  const originalFindOne = Appointment.findOne;
+  const originalCreate = Appointment.create;
+  Doctor.findById = async () => ({
+    _id: new mongoose.Types.ObjectId(),
+    name: 'Test Doctor',
+    consultationFee: 500,
+    isAvailable: true,
+  });
+  Appointment.findOne = async () => null;
+  Appointment.create = async () => {
+    const error = new Error('duplicate slot');
+    error.code = 11000;
+    error.keyPattern = { doctorId: 1, date: 1, timeSlot: 1 };
+    throw error;
+  };
+
+  try {
+    await assert.rejects(
+      createAppointment({
+        body: {
+          doctorId: new mongoose.Types.ObjectId().toString(),
+          date: '2099-01-01',
+          timeSlot: '09:00',
+          visitType: 'in-person',
+        },
+        user: { id: new mongoose.Types.ObjectId().toString() },
+      }, responseDouble()),
+      (error) => error.statusCode === 409 && error.message === 'This appointment slot is already taken.',
+    );
+  } finally {
+    Doctor.findById = originalFindById;
+    Appointment.findOne = originalFindOne;
+    Appointment.create = originalCreate;
+  }
+});
+
+test('a doctor cannot advance an appointment assigned to another doctor', async () => {
+  const originalFindById = Appointment.findById;
+  const originalFindOne = Doctor.findOne;
+  Appointment.findById = async () => ({
+    doctorId: new mongoose.Types.ObjectId(),
+    status: 'booked',
+  });
+  Doctor.findOne = async () => ({ _id: new mongoose.Types.ObjectId() });
+
+  try {
+    await assert.rejects(
+      advanceAppointmentStatus({
+        params: { id: new mongoose.Types.ObjectId().toString() },
+        user: { id: new mongoose.Types.ObjectId().toString() },
+        body: { status: 'checked-in' },
+      }, responseDouble()),
+      (error) => error.statusCode === 403,
+    );
+  } finally {
+    Appointment.findById = originalFindById;
+    Doctor.findOne = originalFindOne;
+  }
 });
 
 test('Mongoose validation, duplicate-key, and cast errors map to safe JSON responses', () => {

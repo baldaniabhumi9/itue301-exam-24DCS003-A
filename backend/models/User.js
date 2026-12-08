@@ -8,7 +8,7 @@ const userSchema = new mongoose.Schema(
     phone: { type: String, match: [/^\d{10}$/, 'Phone number must contain exactly 10 digits.'] },
     role: { type: String, enum: ['patient', 'doctor', 'admin'], default: 'patient', required: true },
   },
-  { timestamps: true },
+  { timestamps: true, collection: 'User' },
 );
 
 export default mongoose.model('User', userSchema);
